@@ -64,6 +64,7 @@ XFive non ha API: si leggono le **pagine pubbliche**, una richiesta alla volta e
 | Dato | Fonte pubblica |
 |---|---|
 | Calendario + risultati di un torneo | `/t-printable.php?t={id}&sk=calendar` (la pagina "Anteprima di stampa") |
+| Partite delle coppe a tabellone (solo le nostre) | `POST /system/include/ajax/public/league.php` (`op=22`, `tid`) |
 | Tornei disputati dal club in una stagione | `POST /system/include/ajax/public/team.php` (`tmid=159`, `op=1`, `sid`) |
 
 - Gli id nei calendari (`team-159`) sono gli id del **club**, gli stessi dell'area amministrazione.
@@ -118,6 +119,7 @@ vengono creati come inattivi (con la loro foto) e compaiono nello Storico e nell
   e i cartellini vale il valore più alto tra la distinta e le classifiche ufficiali del torneo.
 - **Tornei esclusi** (`config/amir.php` → `excluded_tournaments`): Serie A a 8 di 100GRIGIO 2025/26 (139) e la
   sua Coppa di Lega (158) restano nel database ma non contano in storico, statistiche, presenze e scontri diretti.
+- **Partite a tavolino** nelle coppe: XFive le scrive 0-0; si salvano come annullate e non contano da nessuna parte.
 - **Amichevoli**: partite organizzate da noi (area staff → Amichevoli), in una competizione "Amichevoli" per
   stagione; compaiono nel calendario ma non contano per statistiche e storico.
 

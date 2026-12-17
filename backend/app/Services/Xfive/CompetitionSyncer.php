@@ -65,7 +65,10 @@ final class CompetitionSyncer
 
                 $kickoff = KickoffParser::parse($f['kickoff_raw'], $tournament['season']);
                 $played = $f['played'] && $f['home_score'] !== null && $f['away_score'] !== null;
-                $status = $played ? Game::PLAYED : ($kickoff ? Game::SCHEDULED : Game::TO_SCHEDULE);
+                // a tavolino: non si è giocata, quindi non conta in risultati, statistiche e presenze
+                $forfeit = $f['forfeit'] ?? false;
+                $played = $played && ! $forfeit;
+                $status = $forfeit ? Game::CANCELLED : ($played ? Game::PLAYED : ($kickoff ? Game::SCHEDULED : Game::TO_SCHEDULE));
 
                 $attributes = [
                     'xfive_match_id' => $f['xfive_match_id'],
@@ -85,6 +88,8 @@ final class CompetitionSyncer
                 $game = Game::where('xfive_match_id', $f['xfive_match_id'])->first()
                     ?? Game::where('competition_id', $competition->id)
                         ->where('round', $f['round'])
+                        // senza giornata (coppe) due fasi diverse possono avere le stesse squadre: si distinguono dal nome del turno
+                        ->when($f['round'] === null, fn ($q) => $q->where('round_label', $f['round_label']))
                         ->where('home_team_id', $home->id)
                         ->where('away_team_id', $away->id)
                         ->first();
@@ -99,7 +104,7 @@ final class CompetitionSyncer
 
                 $seen[$game->id] = true;
 
-                if ($isCurrent) {
+                if ($isCurrent && ! $forfeit) {
                     $this->syncEvent($game, $home, $away);
                 }
             }

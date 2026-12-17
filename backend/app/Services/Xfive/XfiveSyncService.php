@@ -3,6 +3,7 @@
 namespace App\Services\Xfive;
 
 use App\Models\SyncRun;
+use App\Models\Team;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -18,6 +19,7 @@ final class XfiveSyncService
         private readonly PrintableCalendarParser $calendar,
         private readonly ClubHistoryParser $history,
         private readonly CompetitionSyncer $syncer,
+        private readonly CalendarListParser $cupCalendar,
     ) {}
 
     /** $existing: un SyncRun già creato (es. dalla richiesta HTTP) da portare a termine. */
@@ -44,7 +46,8 @@ final class XfiveSyncService
 
                 foreach ($this->tournamentsFor((int) $sid, (string) $label, $isCurrent) as $tournament) {
                     try {
-                        $fixtures = $this->calendar->parse($this->client->printableCalendar($tournament['id']));
+                        $fixtures = $this->calendar->parse($this->client->printableCalendar($tournament['id']))
+                            ?: $this->cupFixtures($tournament['id']);
                         $result = $this->syncer->sync($tournament, $fixtures, $isCurrent);
 
                         $stats['competitions']++;
@@ -74,6 +77,49 @@ final class XfiveSyncService
         ]);
 
         return $run->refresh();
+    }
+
+    /**
+     * Le NOSTRE partite di una coppa a tabellone: il suo calendario stampabile è un disegno senza partite, l'elenco
+     * della pagina «Calendario» sì ma non ha gli id dei club. Il tabellone intero sta nella Mixed Zone. Le partite con
+     * un'avversaria ancora da decidere («Vincente Ottavo 1») si saltano: arrivano quando XFive scrive il nome.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function cupFixtures(int $tournamentId): array
+    {
+        $html = $this->client->calendarList($tournamentId);
+        if (trim($html) === '') {
+            return [];
+        }
+
+        $own = (int) config('amir.own.club_id');
+        $fixtures = [];
+        foreach ($this->cupCalendar->parse($html, $tournamentId) as $f) {
+            foreach (['home', 'away'] as $side) {
+                $f[$side]['club_id'] = $this->clubId($f[$side]);
+            }
+            if ($f['home']['club_id'] && $f['away']['club_id'] && in_array($own, [$f['home']['club_id'], $f['away']['club_id']], true)) {
+                $fixtures[] = $f;
+            }
+        }
+
+        return $fixtures;
+    }
+
+    /**
+     * L'id del club: il file dello stemma si chiama «{id}{15 caratteri a caso}.png»; senza stemma vale il nome.
+     *
+     * @param  array{name:string,badge_url:?string}  $side
+     */
+    private function clubId(array $side): ?int
+    {
+        if (preg_match('~/badge/\w+/(\d+)[0-9A-Za-z]{15}\.\w+$~', (string) $side['badge_url'], $m)) {
+            return (int) $m[1];
+        }
+        $id = Team::where('name', $side['name'])->value('xfive_club_id');
+
+        return $id ? (int) $id : null;
     }
 
     /**

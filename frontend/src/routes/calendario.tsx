@@ -41,15 +41,16 @@ function CalendarPage() {
 
   const groups = new Map<
     number,
-    { head: Match["competition"]; order: number; rounds: Map<number, Match[]> }
+    { head: Match["competition"]; order: number; rounds: Map<string, Match[]> }
   >();
   q.data?.forEach((m) => {
     const g = groups.get(m.competition.id) ?? {
       head: m.competition,
       order: kindOrder(m),
-      rounds: new Map<number, Match[]>(),
+      rounds: new Map<string, Match[]>(),
     };
-    const r = m.round ?? 0;
+    // le coppe a tabellone non hanno giornate: ogni turno («Sedicesimo 10 - Andata») è un gruppo a sé
+    const r = m.round ? String(m.round) : (m.round_label ?? "");
     g.rounds.set(r, [...(g.rounds.get(r) ?? []), m]);
     groups.set(m.competition.id, g);
   });
@@ -148,7 +149,7 @@ function CalendarPage() {
                 </Reveal>
               )}
               {[...rounds.entries()]
-                .sort((a, b) => a[0] - b[0])
+                .sort((a, b) => (a[1][0]?.round ?? 0) - (b[1][0]?.round ?? 0))
                 .map(([round, ms]) => (
                   <section key={round}>
                     <Reveal x={-12} y={0}>
@@ -160,7 +161,7 @@ function CalendarPage() {
                           viewport={{ once: true, amount: 1 }}
                           transition={{ duration: dur.base, ease: ease.out, delay: 0.1 }}
                         />
-                        {round > 0 && head.kind === "campionato"
+                        {ms[0]?.round && head.kind === "campionato"
                           ? `Giornata ${round}`
                           : (ms[0]?.round_label ?? head.name)}
                       </h3>

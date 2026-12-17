@@ -7,6 +7,7 @@ use App\Models\Player;
 use App\Models\Team;
 use App\Services\Xfive\XfiveSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class PublicApiTest extends TestCase
@@ -16,6 +17,7 @@ class PublicApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Carbon::setTestNow('2026-10-10 12:00:00'); // la fixture è il calendario prima della 1ª giornata
         $this->fakeXfive();
         app(XfiveSyncService::class)->run('current');
     }

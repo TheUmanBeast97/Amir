@@ -73,7 +73,10 @@ export default defineConfig(({ command }) => ({
                       images: {
                         sizes: IMAGE_WIDTHS,
                         domains: imageHosts,
-                        remotePatterns: imageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),
+                        remotePatterns: imageHosts.map((hostname) => ({
+                          protocol: "https" as const,
+                          hostname,
+                        })),
                         minimumCacheTTL: 86400,
                         formats: ["image/webp" as const],
                       },
@@ -94,7 +97,14 @@ export default defineConfig(({ command }) => ({
                   "/apple-touch-icon.png",
                   "/favicon.ico",
                   "/favicon-32.png",
-                ].map((file) => [file, { headers: { "cache-control": "public, max-age=86400, stale-while-revalidate=604800" } }]),
+                ].map((file) => [
+                  file,
+                  {
+                    headers: {
+                      "cache-control": "public, max-age=86400, stale-while-revalidate=604800",
+                    },
+                  },
+                ]),
               ),
             },
           }),

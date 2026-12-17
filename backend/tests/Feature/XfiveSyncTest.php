@@ -172,4 +172,41 @@ class XfiveSyncTest extends TestCase
         $this->assertNotNull($run->error);
         $this->assertSame(0, Game::count());
     }
+
+    public function test_our_knockout_cup_matches_are_imported_and_forfeits_do_not_count(): void
+    {
+        $this->cupCalendar = $this->fixture('cup-own-calendar.html');
+        $this->assertSame('ok', $this->sync()->status);
+        $this->sync(); // rilanciarla non duplica
+
+        $cup = Competition::where('xfive_tournament_id', 191)->firstOrFail();
+        $this->assertSame('coppa_categoria', $cup->kind);
+        $this->assertTrue($cup->is_current);
+
+        // solo le nostre: niente partite di altri né «Vincente Sedicesimo 1»
+        $games = Game::with(['home', 'away'])->where('competition_id', $cup->id)->get()->keyBy('xfive_match_id');
+        $this->assertEqualsCanonicalizing([15168, 15169, 6889], $games->keys()->all());
+
+        $first = $games[15168];
+        $this->assertSame([159, 245], [$first->home->xfive_club_id, $first->away->xfive_club_id]);
+        $this->assertSame([Game::PLAYED, 9, 4], [$first->status, $first->home_score, $first->away_score]);
+        $this->assertSame('2026-12-16 21:00', $first->kickoff_at->format('Y-m-d H:i'));
+        $this->assertSame('Sedicesimo 10 - Andata', $first->round_label);
+
+        $second = $games[15169];
+        $this->assertSame(Game::SCHEDULED, $second->status);
+        $this->assertSame('2027-01-13 21:00', $second->kickoff_at->format('Y-m-d H:i'));
+        $this->assertSame(1, TeamEvent::where('match_id', $second->id)->count());
+
+        // a tavolino XFive scrive 0-0: non è un pareggio
+        $this->assertSame(Game::CANCELLED, $games[6889]->status);
+        $this->assertNull($games[6889]->home_score);
+        $this->assertSame(0, TeamEvent::where('match_id', $games[6889]->id)->count());
+
+        $this->travelTo('2026-12-17 12:00:00');
+        $home = $this->getJson('/api/v1/public/home')->assertOk()->json('data');
+        $this->assertSame('DDNOVISTORE', $home['next_match']['home_team']['name']);
+        $this->assertSame('W', $home['last_match']['result']);
+        $this->assertSame('Cittadella [Alessandria]', $home['competition']['name'], 'la classifica resta quella del campionato');
+    }
 }

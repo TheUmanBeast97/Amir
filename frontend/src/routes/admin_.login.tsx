@@ -50,12 +50,18 @@ function LoginPage() {
   const field = "min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm";
   return (
     <div className="mx-auto min-h-screen max-w-sm px-4 pt-10">
-      <Link to="/" className="press group mb-6 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-1" /> Torna al sito
+      <Link
+        to="/"
+        className="press group mb-6 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-1" />{" "}
+        Torna al sito
       </Link>
       <Reveal now>
         <h1 className="text-4xl">Accesso staff</h1>
-        <p className="mb-4 mt-2 text-sm text-muted-foreground">Entra con il tuo nome utente (la tua email) e la password.</p>
+        <p className="mb-4 mt-2 text-sm text-muted-foreground">
+          Entra con il tuo nome utente (la tua email) e la password.
+        </p>
       </Reveal>
       <Reveal now delay={0.1}>
         <Card>

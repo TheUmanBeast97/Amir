@@ -38,7 +38,9 @@ describe("sized", () => {
   it("gli indirizzi di altri siti e quelli relativi restano come sono", () => {
     vi.stubGlobal("__IMAGE_HOSTS__", ["api.example.com"]);
 
-    expect(sized("https://altro.example.org/foto.png", 40)).toBe("https://altro.example.org/foto.png");
+    expect(sized("https://altro.example.org/foto.png", 40)).toBe(
+      "https://altro.example.org/foto.png",
+    );
     expect(sized("/stemma-amir.png", 40)).toBe("/stemma-amir.png");
   });
 });

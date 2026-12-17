@@ -10,6 +10,9 @@ abstract class TestCase extends BaseTestCase
     /** HTML del calendario del torneo 187 da servire al posto della fixture (null = fixture salvata). */
     protected ?string $cittadellaCalendar = null;
 
+    /** Elenco partite della Coppa di Categoria (191), che non ha un calendario stampabile: vuoto = non ancora pubblicata. */
+    protected string $cupCalendar = '';
+
     protected function fixture(string $name): string
     {
         return file_get_contents(base_path('tests/Fixtures/xfive/'.$name));
@@ -37,6 +40,9 @@ abstract class TestCase extends BaseTestCase
                     ['Content-Type' => 'application/json'],
                 );
             },
+            '*/system/include/ajax/public/league.php' => fn ($request) => Http::response(
+                ['errors' => '', 'html' => (string) $request['op'] === '22' && (string) $request['tid'] === '191' ? $this->cupCalendar : ''],
+            ),
             '*/t-printable.php*' => function ($request) {
                 parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
 

@@ -113,7 +113,7 @@ final class DashboardService
             ->where('status', Game::PLAYED)
             ->whereHas('competition', fn ($c) => $c->counted());
 
-        $current = $played()->whereHas('competition', fn ($c) => $c->where('is_current', true))->get();
+        $current = $played()->whereHas('competition', fn ($c) => $c->where('is_current', true))->with('competition')->get();
         $record = ['played' => 0, 'won' => 0, 'drawn' => 0, 'lost' => 0, 'goals_for' => 0, 'goals_against' => 0, 'points' => 0];
         foreach ($current as $g) {
             $isHome = $g->home_team_id === $own->id;
@@ -124,6 +124,9 @@ final class DashboardService
             $record['goals_against'] += $against;
             $key = $for > $against ? 'won' : ($for === $against ? 'drawn' : 'lost');
             $record[$key]++;
+            if ($g->competition->kind !== 'campionato') {
+                continue; // le coppe contano nel bilancio, non nei punti
+            }
             $record['points'] += $for > $against ? 3 : ($for === $against ? 1 : 0);
         }
 

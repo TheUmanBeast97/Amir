@@ -21,6 +21,14 @@ class XfiveClient
         return $this->get('/t-printable.php', ['t' => $tournamentId, 'sk' => 'calendar']);
     }
 
+    /** Elenco partite della pagina «Calendario» di un torneo: l'unico con gli id delle partite per le coppe a tabellone. */
+    public function calendarList(int $tournamentId): string
+    {
+        $json = $this->post('/system/include/ajax/public/league.php', ['op' => 22, 'tid' => $tournamentId]);
+
+        return (string) ($json['html'] ?? '');
+    }
+
     /** Frammento HTML con i tornei disputati da un club in una stagione. */
     public function clubSeasonTournaments(int $clubId, int $seasonId): string
     {

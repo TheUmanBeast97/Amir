@@ -22,7 +22,7 @@ final class CalendarListParser
      *   tournament_id:?int, played:bool,
      *   home:array{club_id:null,name:string,badge_url:?string},
      *   away:array{club_id:null,name:string,badge_url:?string},
-     *   kickoff_raw:?string, venue:?string, home_score:?int, away_score:?int
+     *   kickoff_raw:?string, venue:?string, home_score:?int, away_score:?int, forfeit:bool
      * }>
      */
     public function parse(string $html, ?int $tournamentId = null): array
@@ -94,6 +94,8 @@ final class CalendarListParser
             'venue' => $venue,
             'home_score' => $homeScore,
             'away_score' => $awayScore,
+            // «Persa a tavolino per ...»: non si è giocata e XFive scrive 0-0, che non è un pareggio
+            'forfeit' => $node->filter('.match-note')->count() > 0 && str_contains(mb_strtolower($node->filter('.match-note')->text('')), 'tavolino'),
         ];
     }
 }
